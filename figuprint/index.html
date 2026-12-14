@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Figuprint — Impaginatore Panini A4</title>
+  <style>
+    :root {
+      --bg: #0b0c0f;
+      --surface: #15181e;
+      --surface-2: #1e222b;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f7fa;
+      --muted: #9aa3b2;
+      --accent: #ff5500;
+      --accent-hover: #ff6e00;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: rgba(11, 12, 15, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .brand-tag {
+      background: var(--accent);
+      color: #000;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button, .file-label {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover, .file-label:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      background: #262b36;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.primary, .file-label.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000;
+    }
+
+    button.primary:hover, .file-label.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.danger {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .layout {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 920px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: fit-content;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(255, 85, 0, 0.5);
+      border-radius: 12px;
+      padding: 22px 14px;
+      text-align: center;
+      background: rgba(255, 85, 0, 0.05);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .dropzone.dragover {
+      background: rgba(255, 85, 0, 0.16);
+      border-color: var(--accent);
+    }
+
+    .dropzone p {
+      margin: 6px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .control-row select,
+    .control-row input[type="number"] {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .queue-item {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 8px;
+    }
+
+    .queue-item img {
+      width: 42px;
+      height: 59px;
+      object-fit: cover;
+      border-radius: 5px;
+      background: #000;
+    }
+
+    .queue-meta {
+      overflow: hidden;
+    }
+
+    .queue-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .queue-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .queue-actions button {
+      padding: 5px 8px;
+      font-size: 0.78rem;
+    }
+
+    .sheets-area {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .sheet-wrapper {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Foglio A4 proporzionale 210:297 */
+    .a4-sheet {
+      width: 100%;
+      aspect-ratio: 210 / 297;
+      background: #ffffff;
+      color: #000000;
+      border-radius: 6px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .a4-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      /* 54mm su 210mm = 25.714%, 76mm su 297mm = 25.589% */
+      width: 77.14%;
+      height: 76.77%;
+      gap: 1.4%;
+    }
+
+    .a4-grid.no-gap {
+      gap: 0;
+    }
+
+    .card-slot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #f3f4f6;
+      overflow: visible;
+    }
+
+    .card-slot img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .card-slot.empty {
+      border: 1px dashed #cbd5e1;
+      display: grid;
+      place-items: center;
+      color: #94a3b8;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    /* Segni di taglio visivi a schermo */
+    .a4-sheet.with-marks .card-slot:not(.empty)::before,
+    .a4-sheet.with-marks .card-slot:not(.empty)::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      pointer-events: none;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .stats-bar strong {
+      color: var(--text);
+    }
+
+    /* Stampa A4 reale 1:1 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      body {
+        background: #ffffff;
+      }
+
+      .topbar,
+      .panel,
+      .sheet-header,
+      .no-print {
+        display: none !important;
+      }
+
+      .layout {
+        display: block;
+        padding: 0;
+        margin: 0;
+        max-width: none;
+      }
+
+      .sheets-area {
+        display: block;
+        gap: 0;
+      }
+
+      .sheet-wrapper {
+        max-width: none;
+        width: 210mm;
+        height: 297mm;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .sheet-wrapper:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .a4-sheet {
+        width: 210mm;
+        height: 297mm;
+        box-shadow: none;
+        border-radius: 0;
+      }
+
+      .a4-grid {
+        width: 162mm;
+        height: 228mm;
+        gap: 2mm;
+      }
+
+      .a4-grid.no-gap {
+        gap: 0;
+      }
+
+      .card-slot.empty {
+        border: none;
+        color: transparent;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">FIGUPRINT</span>
+      <span>IMPAGINATORE PANINI A4 (3×3 · 54×76 MM)</span>
+    </div>
+
+    <div class="toolbar">
+      <label class="file-label primary" for="fileInput">+ AGGIUNGI FIGURINE</label>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden>
+      <button type="button" id="exportPngBtn" disabled>ESPORTA PNG 300 DPI</button>
+      <button type="button" id="printBtn" class="primary" disabled>STAMPA / PDF A4</button>
+      <button type="button" id="clearAllBtn" class="danger" disabled>SVUOTA</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <h2>1. CARICA FIGURINE</h2>
+
+      <div class="dropzone" id="dropzone">
+        <strong>TRASCINA QUI I PNG</strong>
+        <p>Oppure clicca per selezionare più figurine dal Mac</p>
+      </div>
+
+      <div class="stats-bar">
+        <span>Figurine: <strong id="countCards">0</strong></span>
+        <span>Fogli A4: <strong id="countSheets">0</strong></span>
+      </div>
+
+      <h2>2. OPZIONI TAGLIO</h2>
+
+      <label class="control-row">
+        <span>Segni di taglio</span>
+        <input type="checkbox" id="cropMarksToggle" checked>
+      </label>
+
+      <label class="control-row">
+        <span>Spazio tra figurine</span>
+        <select id="gapSelect">
+          <option value="2" selected>2 mm (taglio singolo)</option>
+          <option value="0">0 mm (taglio unico)</option>
+        </select>
+      </label>
+
+      <h2>3. ELENCO NEL FOGLIO</h2>
+      <div class="queue-list" id="queueList"></div>
+    </aside>
+
+    <section class="sheets-area" id="sheetsArea">
+      <div class="sheet-wrapper">
+        <div class="sheet-header">
+          <span>ANTEPRIMA FOGLIO A4 (210 × 297 MM)</span>
+          <span>9 SLOT · 54 × 76 MM</span>
+        </div>
+        <div class="a4-sheet with-marks">
+          <div class="a4-grid">
+            <div class="card-slot empty">1</div>
+            <div class="card-slot empty">2</div>
+            <div class="card-slot empty">3</div>
+            <div class="card-slot empty">4</div>
+            <div class="card-slot empty">5</div>
+            <div class="card-slot empty">6</div>
+            <div class="card-slot empty">7</div>
+            <div class="card-slot empty">8</div>
+            <div class="card-slot empty">9</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SLOTS_PER_SHEET = 9;
+    // A4 300 DPI: 210mm x 297mm -> 2480 x 3508 px
+    const A4_WIDTH_PX = 2480;
+    const A4_HEIGHT_PX = 3508;
+    // Figurina Panini: 54mm x 76mm -> 638 x 898 px a 300 DPI
+    const CARD_WIDTH_PX = 638;
+    const CARD_HEIGHT_PX = 898;
+
+    const state = {
+      cards: [], // { id, name, dataUrl }
+      cropMarks: true,
+      gapMm: 2
+    };
+
+    const fileInput = document.getElementById('fileInput');
+    const dropzone = document.getElementById('dropzone');
+    const queueList = document.getElementById('queueList');
+    const sheetsArea = document.getElementById('sheetsArea');
+    const countCards = document.getElementById('countCards');
+    const countSheets = document.getElementById('countSheets');
+    const cropMarksToggle = document.getElementById('cropMarksToggle');
+    const gapSelect = document.getElementById('gapSelect');
+    const exportPngBtn = document.getElementById('exportPngBtn');
+    const printBtn = document.getElementById('printBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    async function addFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
+      if (!files.length) return;
+
+      for (const file of files) {
+        const dataUrl = await readFileAsDataUrl(file);
+        state.cards.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name.replace(/\.[^.]+$/, ''),
+          dataUrl
+        });
+      }
+      renderAll();
+    }
+
+    function duplicateCard(index) {
+      const original = state.cards[index];
+      if (!original) return;
+      state.cards.splice(index + 1, 0, {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: original.name,
+        dataUrl: original.dataUrl
+      });
+      renderAll();
+    }
+
+    function removeCard(index) {
+      state.cards.splice(index, 1);
+      renderAll();
+    }
+
+    function chunkCards(cards, size) {
+      const chunks = [];
+      for (let i = 0; i < cards.length; i += size) {
+        chunks.push(cards.slice(i, i + size));
+      }
+      return chunks;
+    }
+
+    function renderQueue() {
+      queueList.innerHTML = '';
+      state.cards.forEach((card, index) => {
+        const sheetNum = Math.floor(index / SLOTS_PER_SHEET) + 1;
+        const slotNum = (index % SLOTS_PER_SHEET) + 1;
+
+        const row = document.createElement('div');
+        row.className = 'queue-item';
+        row.innerHTML = `
+          <img src="${card.dataUrl}" alt="${card.name}">
+          <div class="queue-meta">
+            <div class="queue-name">${card.name}</div>
+            <div class="queue-sub">Foglio ${sheetNum} · Slot ${slotNum}</div>
+          </div>
+          <div class="queue-actions">
+            <button type="button" title="Duplica" data-dup="${index}">+1</button>
+            <button type="button" class="danger" title="Rimuovi" data-del="${index}">✕</button>
+          </div>
+        `;
+        queueList.appendChild(row);
+      });
+    }
+
+    function renderSheets() {
+      const hasCards = state.cards.length > 0;
+      const pages = hasCards ? chunkCards(state.cards, SLOTS_PER_SHEET) : [[]];
+
+      countCards.textContent = String(state.cards.length);
+      countSheets.textContent = String(hasCards ? pages.length : 0);
+
+      exportPngBtn.disabled = !hasCards;
+      printBtn.disabled = !hasCards;
+      clearAllBtn.disabled = !hasCards;
+
+      sheetsArea.innerHTML = '';
+
+      pages.forEach((pageCards, pageIndex) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'sheet-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'sheet-header';
+        header.innerHTML = `
+          <span>FOGLIO ${pageIndex + 1} DI ${pages.length} (A4 · 210 × 297 MM)</span>
+          <button type="button" data-export-page="${pageIndex}" ${hasCards ? '' : 'disabled'}>SCARICA PNG FOGLIO ${pageIndex + 1}</button>
+        `;
+
+        const sheet = document.createElement('div');
+        sheet.className = `a4-sheet${state.cropMarks ? ' with-marks' : ''}`;
+
+        const grid = document.createElement('div');
+        grid.className = `a4-grid${state.gapMm === 0 ? ' no-gap' : ''}`;
+
+        for (let slotIndex = 0; slotIndex < SLOTS_PER_SHEET; slotIndex++) {
+          const slot = document.createElement('div');
+          const card = pageCards[slotIndex];
+
+          if (card) {
+            slot.className = 'card-slot';
+            slot.innerHTML = `<img src="${card.dataUrl}" alt="${card.name}">`;
+          } else {
+            slot.className = 'card-slot empty';
+            slot.textContent = String(slotIndex + 1);
+          }
+          grid.appendChild(slot);
+        }
+
+        sheet.appendChild(grid);
+        wrapper.appendChild(header);
+        wrapper.appendChild(sheet);
+        sheetsArea.appendChild(wrapper);
+      });
+    }
+
+    function renderAll() {
+      renderQueue();
+      renderSheets();
+    }
+
+    async function renderSheetToCanvas(pageCards) {
+      const canvas = document.createElement('canvas');
+      canvas.width = A4_WIDTH_PX;
+      canvas.height = A4_HEIGHT_PX;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, A4_WIDTH_PX, A4_HEIGHT_PX);
+
+      // 1 mm = 11.811 px a 300 DPI
+      const gapPx = Math.round(state.gapMm * 11.811);
+      const totalGridW = CARD_WIDTH_PX * 3 + gapPx * 2;
+      const totalGridH = CARD_HEIGHT_PX * 3 + gapPx * 2;
+      const startX = Math.round((A4_WIDTH_PX - totalGridW) / 2);
+      const startY = Math.round((A4_HEIGHT_PX - totalGridH) / 2);
+
+      for (let i = 0; i < pageCards.length; i++) {
+        const card = pageCards[i];
+        if (!card) continue;
+
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const x = startX + col * (CARD_WIDTH_PX + gapPx);
+        const y = startY + row * (CARD_HEIGHT_PX + gapPx);
+
+        const img = await loadImage(card.dataUrl);
+        // Cover dentro 638x898
+        const scale = Math.max(CARD_WIDTH_PX / img.width, CARD_HEIGHT_PX / img.height);
+        const drawW = img.width * scale;
+        const drawH = img.height * scale;
+        const offsetX = x + (CARD_WIDTH_PX - drawW) / 2;
+        const offsetY = y + (CARD_HEIGHT_PX - drawH) / 2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, CARD_WIDTH_PX, CARD_HEIGHT_PX);
+        ctx.clip();
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        ctx.restore();
+
+        if (state.cropMarks) {
+          drawCropMarks(ctx, x, y, CARD_WIDTH_PX, CARD_HEIGHT_PX);
+        }
+      }
+
+      return canvas;
+    }
+
+    function drawCropMarks(ctx, x, y, w, h) {
+      const len = 18;
+      const offset = 4;
+      ctx.save();
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = 2;
+
+      // Top-left
+      ctx.beginPath();
+      ctx.moveTo(x - offset - len, y);
+      ctx.lineTo(x - offset, y);
+      ctx.moveTo(x, y - offset - len);
+      ctx.lineTo(x, y - offset);
+      ctx.stroke();
+
+      // Top-right
+      ctx.beginPath();
+      ctx.moveTo(x + w + offset, y);
+      ctx.lineTo(x + w + offset + len, y);
+      ctx.moveTo(x + w, y - offset - len);
+      ctx.lineTo(x + w, y - offset);
+      ctx.stroke();
+
+      // Bottom-left
+      ctx.beginPath();
+      ctx.moveTo(x - offset - len, y + h);
+      ctx.lineTo(x - offset, y + h);
+      ctx.moveTo(x, y + h + offset);
+      ctx.lineTo(x, y + h + offset + len);
+      ctx.stroke();
+
+      // Bottom-right
+      ctx.beginPath();
+      ctx.moveTo(x + w + offset, y + h);
+      ctx.lineTo(x + w + offset + len, y + h);
+      ctx.moveTo(x + w, y + h + offset);
+      ctx.lineTo(x + w, y + h + offset + len);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    async function downloadPagePng(pageIndex) {
+      const pages = chunkCards(state.cards, SLOTS_PER_SHEET);
+      const pageCards = pages[pageIndex];
+      if (!pageCards) return;
+
+      const canvas = await renderSheetToCanvas(pageCards);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `figuprint-a4-foglio-${pageIndex + 1}.png`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      addFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      addFiles(e.dataTransfer.files);
+    });
+
+    queueList.addEventListener('click', (e) => {
+      const dupBtn = e.target.closest('[data-dup]');
+      if (dupBtn) {
+        duplicateCard(Number(dupBtn.dataset.dup));
+        return;
+      }
+      const delBtn = e.target.closest('[data-del]');
+      if (delBtn) {
+        removeCard(Number(delBtn.dataset.del));
+      }
+    });
+
+    sheetsArea.addEventListener('click', (e) => {
+      const exportBtn = e.target.closest('[data-export-page]');
+      if (exportBtn) {
+        downloadPagePng(Number(exportBtn.dataset.exportPage));
+      }
+    });
+
+    cropMarksToggle.addEventListener('change', () => {
+      state.cropMarks = cropMarksToggle.checked;
+      renderSheets();
+    });
+
+    gapSelect.addEventListener('change', () => {
+      state.gapMm = Number(gapSelect.value);
+      renderSheets();
+    });
+
+    exportPngBtn.addEventListener('click', async () => {
+      const pages = chunkCards(state.cards, SLOTS_PER_SHEET);
+      for (let i = 0; i < pages.length; i++) {
+        await downloadPagePng(i);
+      }
+    });
+
+    printBtn.addEventListener('click', () => window.print());
+
+    clearAllBtn.addEventListener('click', () => {
+      state.cards = [];
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
