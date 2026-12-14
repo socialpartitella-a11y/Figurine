@@ -2,6 +2,7 @@
   {
     "id": "partitella-standard",
     "name": "PARTITELLA STANDARD",
+    "format": "panini",
     "image": "./templates/Template figurina standard.png",
     "dominantColor": "#FF4A00",
     "secondaryColor": "#000000"
@@ -9,27 +10,47 @@
   {
     "id": "partitella-punk",
     "name": "PARTITELLA PUNK",
+    "format": "panini",
     "image": "./templates/Template figurina punk.png",
     "dominantColor": "#FF4200",
     "secondaryColor": "#FFFFFF"
   },
   {
-    "id": "partitella",
-    "name": "PARTITELLA",
+    "id": "partitella-arena",
+    "name": "PARTITELLA ARENA",
+    "format": "panini",
     "image": "./templates/Template figurina partitella.png",
     "dominantColor": "#FF4A00",
     "secondaryColor": "#000000"
   },
   {
-    "id": "queens",
+    "id": "queens-arena",
     "name": "QUEENS",
+    "format": "panini",
     "image": "./templates/Template figurina queens.png",
     "dominantColor": "#BA275E",
     "secondaryColor": "#000000"
   },
   {
+    "id": "vuoto",
+    "name": "VUOTO",
+    "format": "polaroid",
+    "image": "./templates/Template polaroid vuoto.png",
+    "dominantColor": "#FF4200",
+    "secondaryColor": "#FFFFFF"
+  },
+  {
+    "id": "Taco",
+    "name": "Taco Loco",
+    "format": "polaroid",
+    "image": "./templates/Template polaroid taco.png",
+    "dominantColor": "#FF4200",
+    "secondaryColor": "#015D50"
+  },
+  {
     "id": "cangaroo",
     "name": "CANGAROO",
+    "format": "panini",
     "image": "./templates/Template figurina cangaroo.png",
     "dominantColor": "#00A86B",
     "secondaryColor": "#000000"
