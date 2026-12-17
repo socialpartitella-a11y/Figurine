@@ -40,6 +40,14 @@
     "secondaryColor": "#FFFFFF"
   },
   {
+    "id": "taconero",
+    "name": "Taco Loco Nero",
+    "format": "polaroid",
+    "image": "./templates/Template polaroid taco nero.png",
+    "dominantColor": "#FF4200",
+    "secondaryColor": "#015D50"
+  },
+  {
     "id": "Taco",
     "name": "Taco Loco",
     "format": "polaroid",
